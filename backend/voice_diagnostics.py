@@ -188,7 +188,7 @@ async def run_diagnostics():
         print("❌ Some diagnostics failed. See details above.")
         print("\nFor microphone test, run:")
         print("  python backend/test_units.py")
-        print("\nFor more help, see: VOICE_DETECTION_DEBUG.md")
+        print("\nFor more help, see: docs/archive/VOICE_DETECTION_DEBUG.md")
     print("="*60 + "\n")
 
 

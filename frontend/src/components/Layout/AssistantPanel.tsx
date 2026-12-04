@@ -6,7 +6,7 @@
 import { useMemo, useEffect, useState } from 'react';
 import type { VoiceState } from '../../lib/types';
 import { VOICE_STATE_CONFIG } from '../../lib/types';
-import LipSyncAvatar from '../Avatar/LipSyncAvatar';
+import LipSyncAvatar from '../avatar/LipSyncAvatar';
 
 interface AssistantPanelProps {
   voiceState: VoiceState;
