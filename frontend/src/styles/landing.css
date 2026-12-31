@@ -1379,6 +1379,17 @@
   color: #1b4332;
 }
 
+.rl-award-badge {
+  display: inline-flex;
+  margin-top: 22px;
+}
+
+.rl-award-badge img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 /* ---------- Navigation columns ----------
    Dividers sit between the three navigation groups only, as in the
    reference — the brand column is not fenced off. */
