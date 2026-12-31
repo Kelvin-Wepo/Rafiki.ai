@@ -370,6 +370,20 @@ export function LandingPage() {
                     </a>
                   </li>
                 </ul>
+
+                <a
+                  className="rl-award-badge"
+                  href="https://zinduahub.ke/awards/2026/ai/rafikiai?ref=badge"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <img
+                    src="https://zinduahub.ke/api/badge/rafikiai?theme=light&award=nominee"
+                    alt="RafikiAI - Zindua Awards 2026"
+                    width={250}
+                    height={54}
+                  />
+                </a>
               </div>
 
               {FOOTER_COLUMNS.map(({ heading, items }) => (
