@@ -140,3 +140,6 @@ backend/cache/
 # Runtime data containing applicants' personal details
 backend/data/applications.json
 backend/data/agency_bookings.json
+
+# Database dumps from scripts/backup-db.sh
+backups/

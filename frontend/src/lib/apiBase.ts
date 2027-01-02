@@ -1,11 +1,11 @@
 /**
  * Backend origin for fetch/axios.
- * In Vite dev, leave this empty so requests stay on the same host and the
- * dev-server proxy forwards them — that avoids CORS and "Failed to fetch"
- * when the UI is opened as 127.0.0.1 but the API is localhost (or vice versa).
+ * Leave VITE_API_URL empty to call the same host that served the page.
+ * Vite dev proxies those calls to the local backend. The production reverse
+ * proxy does the same, so one frontend build works on the server IP and on
+ * rafikiai.co.ke. Set VITE_API_URL only when the UI and API are on different hosts.
  */
-export const API_BASE_URL: string =
-  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '' : 'http://localhost:8000');
+export const API_BASE_URL: string = (import.meta.env.VITE_API_URL || '').trim();
 
 export function isUnreachableServerError(err: unknown): boolean {
   if (err instanceof TypeError && /fetch|network/i.test(err.message)) return true;

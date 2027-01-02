@@ -49,7 +49,7 @@ const RafikiIntegrationDemo: React.FC = () => {
     cancel,
     revokeCurrentVideo
   } = useSadTalker({
-    backendUrl: import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000',
+    backendUrl: (import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || '').trim(),
     avatarId: selectedAvatar,
     onProgress: (progress: number, message: string) => {
       console.log(`Progress: ${Math.round(progress * 100)}% - ${message}`);
