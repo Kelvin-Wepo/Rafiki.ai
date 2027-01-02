@@ -1,0 +1,16 @@
+# After certificates exist: send the public hostnames to HTTPS.
+# ACME challenges stay on HTTP so renewal can succeed.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${PUBLIC_DOMAIN} www.${PUBLIC_DOMAIN};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://${PUBLIC_DOMAIN}$request_uri;
+    }
+}

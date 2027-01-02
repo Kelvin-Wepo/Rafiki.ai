@@ -1,61 +1,61 @@
-version: '3.8'
+# Production-style stack for a single Linux server.
+# Local check: docker compose up --build
+# Then open http://localhost and http://localhost/health
+#
+# Render files (render.yaml, start-render.sh, the root Dockerfile) are unchanged.
 
 services:
-  # PostgreSQL Database
   postgres:
     image: postgres:15-alpine
     container_name: rafiki-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: rafiki
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-rafiki}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rafiki}
+      POSTGRES_DB: ${POSTGRES_DB:-rafiki}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rafiki} -d ${POSTGRES_DB:-rafiki} && psql -U ${POSTGRES_USER:-rafiki} -d ${POSTGRES_DB:-rafiki} -c 'SELECT 1' >/dev/null"]
       interval: 10s
       timeout: 5s
-      retries: 5
-    restart: unless-stopped
+      retries: 8
     networks:
       - rafiki-network
 
   backend:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: backend/Dockerfile
     container_name: rafiki-backend
-    ports:
-      - "8000:8000"
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      # Database
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/rafiki
-      
-      # API Keys (set these in .env file)
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}
-      - DIALOGFLOW_PROJECT_ID=${DIALOGFLOW_PROJECT_ID}
-      - AFRICASTALKING_USERNAME=${AFRICASTALKING_USERNAME:-sandbox}
-      - AFRICASTALKING_API_KEY=${AFRICASTALKING_API_KEY}
-      
-      # SadTalker Configuration
-      - COLAB_SADTALKER_URL=${COLAB_SADTALKER_URL:-}
-      - SADTALKER_MODE=audio  # Options: colab, direct, audio
-      
-      # Other settings
-      - CORS_ORIGINS=http://localhost:5173,http://localhost:3000
-      
+      DEBUG: "false"
+      ENVIRONMENT: production
+      APP_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8000"
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-rafiki}:${POSTGRES_PASSWORD:-rafiki}@postgres:5432/${POSTGRES_DB:-rafiki}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://rafikiai.co.ke,https://www.rafikiai.co.ke,http://localhost,http://127.0.0.1}
+      SECRET_KEY: ${SECRET_KEY:-}
+      SESSION_SECRET_KEY: ${SESSION_SECRET_KEY:-}
+      LOG_FILE: /app/backend/logs/app.log
     volumes:
-      # Mount assets directory for persistent storage
-      - ./backend/assets:/app/backend/assets
-      # Mount service account if exists
-      - ./backend/service-account.json:/app/backend/service-account.json:ro
+      - backend_data:/app/backend/data
+      - backend_logs:/app/backend/logs
+      - backend_assets:/app/backend/assets
     depends_on:
       postgres:
         condition: service_healthy
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 50s
     networks:
       - rafiki-network
 
@@ -63,14 +63,48 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_BACKEND_URL: ${VITE_BACKEND_URL:-}
     container_name: rafiki-frontend
-    ports:
-      - "5173:5173"
-    environment:
-      - VITE_API_URL=http://localhost:8000
+    restart: unless-stopped
     depends_on:
       - backend
+    networks:
+      - rafiki-network
+
+  nginx:
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
+    container_name: rafiki-nginx
     restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-rafikiai.co.ke}
+    volumes:
+      - certbot_www:/var/www/certbot
+      - letsencrypt:/etc/letsencrypt
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    networks:
+      - rafiki-network
+
+  certbot:
+    image: certbot/certbot:v3.1.0
+    container_name: rafiki-certbot
+    restart: unless-stopped
+    volumes:
+      - certbot_www:/var/www/certbot
+      - letsencrypt:/etc/letsencrypt
+    # Renew twice a day. Nginx picks up a renewed certificate after a reload.
+    entrypoint: /bin/sh
+    command: -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet --deploy-hook 'echo renewed'; sleep 12h & wait $${!}; done"
     networks:
       - rafiki-network
 
@@ -80,4 +114,8 @@ networks:
 
 volumes:
   postgres_data:
-  avatar-assets:
+  backend_data:
+  backend_logs:
+  backend_assets:
+  certbot_www:
+  letsencrypt:

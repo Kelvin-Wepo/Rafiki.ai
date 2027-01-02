@@ -58,7 +58,8 @@ interface VideoCache {
   };
 }
 
-const DEFAULT_BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+const DEFAULT_BACKEND_URL =
+  (import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL || '').trim();
 const CACHE_EXPIRY = 30 * 60 * 1000; // 30 minutes
 
 /**

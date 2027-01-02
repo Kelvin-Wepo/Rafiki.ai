@@ -1,0 +1,46 @@
+name: Deploy to Alibaba server
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script_stop: true
+          command_timeout: 30m
+          script: |
+            set -euo pipefail
+            APP_DIR="${{ secrets.DEPLOY_PATH }}"
+            if [ -z "${APP_DIR}" ]; then
+              APP_DIR="/opt/rafiki"
+            fi
+            cd "${APP_DIR}"
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+            docker compose up -d --build --remove-orphans
+            docker compose exec -T postgres pg_isready -U "$(docker compose exec -T postgres printenv POSTGRES_USER | tr -d '\r')"
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1/health | grep -q '"status"[[:space:]]*:[[:space:]]*"healthy"'; then
+                echo "Health check passed"
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Health check failed"
+            docker compose ps
+            docker compose logs --tail=80 backend nginx
+            exit 1

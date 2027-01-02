@@ -1,0 +1,13 @@
+# HTTP site used before Let's Encrypt certificates exist, and for local testing.
+# API paths are proxied here so the named host still works over HTTP.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${PUBLIC_DOMAIN} www.${PUBLIC_DOMAIN};
+
+    client_max_body_size 25m;
+
+    include /etc/nginx/snippets/security-headers.conf;
+    include /etc/nginx/snippets/app-locations.conf;
+}
